@@ -61,31 +61,101 @@ const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage 
   const [track, setTrack] = useState(DEVOTIONAL_TRACKS[0]);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [playerReady, setPlayerReady] = useState(false);
+  const playerRef = React.useRef<any>(null);
+  const playerHostRef = React.useRef<HTMLDivElement | null>(null);
   const isHi = language === 'hi';
   const visibleTracks = DEVOTIONAL_TRACKS.filter((item) =>
     (category === 'all' || item.category === category) &&
     (tirthankar === 'all' || item.tirthankar === tirthankar)
   );
 
-  const sendPlayerCommand = (func: string, args: unknown[] = []) => {
-    const frame = document.getElementById('bhavya-devotional-audio') as HTMLIFrameElement | null;
-    frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
-  };
+  useEffect(() => {
+    let cancelled = false;
+    const createPlayer = () => {
+      if (cancelled || !playerHostRef.current || !(window as any).YT?.Player) return;
+      if (playerRef.current) {
+        playerRef.current.loadVideoById(track.videoId);
+        setCurrentTime(0);
+        setPlaying(false);
+        return;
+      }
+      playerRef.current = new (window as any).YT.Player(playerHostRef.current, {
+        width: '200',
+        height: '200',
+        videoId: track.videoId,
+        playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0, origin: window.location.origin },
+        events: {
+          onReady: (event: any) => {
+            event.target.setVolume(80);
+            setPlayerReady(true);
+            setDuration(event.target.getDuration() || 0);
+          },
+          onStateChange: (event: any) => {
+            const state = event.data;
+            setPlaying(state === 1);
+            if (state === 0) setCurrentTime(0);
+            setDuration(event.target.getDuration() || 0);
+          },
+          onError: () => {
+            setPlaying(false);
+            setPlayerReady(false);
+          },
+        },
+      });
+    };
+
+    if ((window as any).YT?.Player) {
+      createPlayer();
+    } else {
+      const existing = document.querySelector<HTMLScriptElement>('script[src="https://www.youtube.com/iframe_api"]');
+      if (!existing) {
+        const script = document.createElement('script');
+        script.src = 'https://www.youtube.com/iframe_api';
+        document.head.appendChild(script);
+      }
+      const previousReady = (window as any).onYouTubeIframeAPIReady;
+      (window as any).onYouTubeIframeAPIReady = () => {
+        previousReady?.();
+        createPlayer();
+      };
+    }
+    return () => { cancelled = true; };
+  }, [track.videoId]);
 
   useEffect(() => {
-    sendPlayerCommand('playVideo');
-    sendPlayerCommand('mute');
-    setPlaying(false);
-    setMuted(false);
-  }, [track.id]);
+    if (!playing || !playerReady) return;
+    const timer = window.setInterval(() => {
+      const player = playerRef.current;
+      if (!player) return;
+      setCurrentTime(player.getCurrentTime?.() || 0);
+      setDuration(player.getDuration?.() || 0);
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [playing, playerReady]);
 
   const togglePlay = () => {
-    sendPlayerCommand(playing ? 'pauseVideo' : 'playVideo');
-    setPlaying(!playing);
+    if (!playerReady || !playerRef.current) return;
+    if (playing) playerRef.current.pauseVideo();
+    else playerRef.current.playVideo();
   };
   const toggleMute = () => {
-    sendPlayerCommand(muted ? 'unMute' : 'mute');
+    if (!playerReady || !playerRef.current) return;
+    if (muted) playerRef.current.unMute();
+    else playerRef.current.mute();
     setMuted(!muted);
+  };
+  const seek = (value: number) => {
+    setCurrentTime(value);
+    playerRef.current?.seekTo(value, true);
+  };
+  const formatTime = (seconds: number) => {
+    if (!Number.isFinite(seconds)) return '0:00';
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60).toString().padStart(2, '0');
+    return mins + ':' + secs;
   };
 
   return (
@@ -93,30 +163,30 @@ const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage 
       <div>
         <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-800">BHAVYA · DEVOTIONAL LIBRARY</p>
         <h3 className="mt-1 font-display text-2xl font-semibold text-stone-900">{isHi ? 'भक्ति, पूजा एवं पाठ' : 'Bhakti, Puja & Paath'}</h3>
-        <p className="mt-1 text-sm text-stone-600">{isHi ? 'सारा अनुभव BHAVYA के अंदर — ऑडियो सुनें और नीचे बोल पढ़ें।' : 'Everything stays inside BHAVYA — listen to the audio and read lyrics below.'}</p>
+        <p className="mt-1 text-sm text-stone-600">{isHi ? 'ऑडियो और पूरे बोल इसी पेज पर।' : 'Listen and read the lyrics without leaving BHAVYA.'}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-2 rounded-2xl bg-white/70 p-1.5 sm:max-w-md">
-        <button type="button" onClick={() => setActiveTradition('digambar')} className={`rounded-xl px-3 py-3 text-sm font-bold ${activeTradition === 'digambar' ? 'bg-stone-900 text-amber-100' : 'text-stone-600'}`}>दिगम्बर</button>
-        <button type="button" onClick={() => setActiveTradition('shwetambar')} className={`rounded-xl px-3 py-3 text-sm font-bold ${activeTradition === 'shwetambar' ? 'bg-stone-900 text-amber-100' : 'text-stone-600'}`}>श्वेताम्बर</button>
+        <button type="button" onClick={() => setActiveTradition('digambar')} className={\`rounded-xl px-3 py-3 text-sm font-bold \${activeTradition === 'digambar' ? 'bg-stone-900 text-amber-100' : 'text-stone-600'}\`}>दिगम्बर</button>
+        <button type="button" onClick={() => setActiveTradition('shwetambar')} className={\`rounded-xl px-3 py-3 text-sm font-bold \${activeTradition === 'shwetambar' ? 'bg-stone-900 text-amber-100' : 'text-stone-600'}\`}>श्वेताम्बर</button>
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {BHAKTI_CATEGORIES.map((item) => <button key={item.id} type="button" onClick={() => setCategory(item.id)} className={`rounded-full border px-3 py-2 text-xs font-semibold ${category === item.id ? 'border-amber-700 bg-amber-700 text-white' : 'border-amber-200 bg-white text-stone-700'}`}>{isHi ? item.hi : item.en}</button>)}
+        {BHAKTI_CATEGORIES.map((item) => <button key={item.id} type="button" onClick={() => setCategory(item.id)} className={\`rounded-full border px-3 py-2 text-xs font-semibold \${category === item.id ? 'border-amber-700 bg-amber-700 text-white' : 'border-amber-200 bg-white text-stone-700'}\`}>{isHi ? item.hi : item.en}</button>)}
       </div>
 
       <div className="rounded-2xl border border-amber-200 bg-white/85 p-4">
         <h4 className="font-display text-lg font-semibold text-stone-900">{isHi ? 'तीर्थंकर चुनें' : 'Choose a Tirthankar'}</h4>
         <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-          <button type="button" onClick={() => setTirthankar('all')} className={`rounded-lg border p-2 text-xs ${tirthankar === 'all' ? 'border-amber-600 bg-amber-50 font-bold' : 'border-amber-100'}`}>{isHi ? 'सभी' : 'All'}</button>
-          {TIRTHANKARS.map((name, i) => <button key={name} type="button" onClick={() => setTirthankar(name)} className={`rounded-lg border p-2 text-xs ${tirthankar === name ? 'border-amber-600 bg-amber-50 font-bold' : 'border-amber-100'}`}>{i + 1}. {name}</button>)}
+          <button type="button" onClick={() => setTirthankar('all')} className={\`rounded-lg border p-2 text-xs \${tirthankar === 'all' ? 'border-amber-600 bg-amber-50 font-bold' : 'border-amber-100'}\`}>{isHi ? 'सभी' : 'All'}</button>
+          {TIRTHANKARS.map((name, i) => <button key={name} type="button" onClick={() => setTirthankar(name)} className={\`rounded-lg border p-2 text-xs \${tirthankar === name ? 'border-amber-600 bg-amber-50 font-bold' : 'border-amber-100'}\`}>{i + 1}. {name}</button>)}
         </div>
       </div>
 
       <div className="rounded-2xl border border-amber-200 bg-white p-4">
-        <h4 className="font-display text-lg font-semibold text-stone-900">{isHi ? 'उपलब्ध रचनाएँ' : 'Available recordings'}</h4>
-        {visibleTracks.length === 0 ? <p className="mt-3 rounded-xl bg-amber-50 p-4 text-sm text-stone-600">{isHi ? 'इस चयन के लिए ऑडियो अभी जोड़ा नहीं गया है।' : 'No verified recording has been added for this selection yet.'}</p> : visibleTracks.map((item) => (
-          <button key={item.id} type="button" onClick={() => { setTrack(item); setPlaying(false); }} className={`mt-3 flex w-full items-center justify-between rounded-xl border p-3 text-left ${track.id === item.id ? 'border-amber-500 bg-amber-50' : 'border-amber-100'}`}>
+        <h4 className="font-display text-lg font-semibold text-stone-900">{isHi ? 'सत्यापित रिकॉर्डिंग' : 'Verified recordings'}</h4>
+        {visibleTracks.length === 0 ? <p className="mt-3 rounded-xl bg-amber-50 p-4 text-sm text-stone-600">{isHi ? 'इस चयन के लिए सत्यापित ऑडियो अभी उपलब्ध नहीं है।' : 'No verified audio-and-lyrics pair is available for this selection yet.'}</p> : visibleTracks.map((item) => (
+          <button key={item.id} type="button" onClick={() => { setTrack(item); setPlaying(false); setCurrentTime(0); }} className={\`mt-3 flex w-full items-center justify-between rounded-xl border p-3 text-left \${track.id === item.id ? 'border-amber-500 bg-amber-50' : 'border-amber-100'}\`}>
             <span><strong className="block text-sm text-stone-900">{item.title}</strong><span className="text-xs text-stone-500">{item.subtitle}</span></span>
             <span className="text-xs font-bold text-amber-800">{track.id === item.id && playing ? '♫' : '▶'}</span>
           </button>
@@ -127,18 +197,28 @@ const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h4 className="font-semibold text-stone-900">{track.title}</h4><p className="text-xs text-stone-500">{track.subtitle}</p></div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={togglePlay} className="rounded-full bg-stone-900 px-5 py-2.5 text-sm font-bold text-white">{playing ? 'Ⅱ Pause' : '▶ Play'}</button>
-            <button type="button" onClick={toggleMute} className="rounded-full border border-amber-300 px-4 py-2.5 text-sm font-semibold text-stone-800">{muted ? 'Unmute' : 'Mute'}</button>
+            <button type="button" onClick={togglePlay} disabled={!playerReady} className="rounded-full bg-stone-900 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{playing ? 'Ⅱ Pause' : '▶ Play'}</button>
+            <button type="button" onClick={toggleMute} disabled={!playerReady} className="rounded-full border border-amber-300 px-4 py-2.5 text-sm font-semibold text-stone-800 disabled:opacity-50">{muted ? 'Unmute' : 'Mute'}</button>
           </div>
         </div>
-        <iframe id="bhavya-devotional-audio" title="BHAVYA devotional audio" className="pointer-events-none absolute h-px w-px opacity-0" src={`https://www.youtube-nocookie.com/embed/${track.videoId}?enablejsapi=1&controls=0&playsinline=1&rel=0`} allow="autoplay; encrypted-media" />
+        <div className="mt-4 flex items-center gap-3 text-xs tabular-nums text-stone-500">
+          <span className="w-10 text-right">{formatTime(currentTime)}</span>
+          <input aria-label="Seek audio" type="range" min="0" max={Math.max(duration, 1)} step="1" value={Math.min(currentTime, duration || 0)} onChange={(e) => seek(Number(e.target.value))} disabled={!playerReady || !duration} className="h-2 min-w-0 flex-1 cursor-pointer accent-amber-700" />
+          <span className="w-10">{formatTime(duration)}</span>
+        </div>
+        <div className="mt-3 flex justify-end">
+          <button type="button" onClick={() => { playerRef.current?.setVolume(0); playerRef.current?.mute(); setMuted(true); }} className="text-xs text-stone-500 hover:text-stone-900">Mute audio</button>
+        </div>
+        <div className="fixed -left-[10000px] top-0 h-[200px] w-[200px] overflow-hidden" aria-hidden="true">
+          <div ref={playerHostRef} />
+        </div>
         <div className="mt-4 border-t border-amber-100 pt-4">
-          <h5 className="font-display text-lg font-semibold text-stone-900">{isHi ? 'बोल / Lyrics' : 'Lyrics'}</h5>
+          <h5 className="font-display text-lg font-semibold text-stone-900">{isHi ? 'पूरे बोल / Lyrics' : 'Lyrics'}</h5>
           <p className="mt-3 whitespace-pre-line text-base leading-8 text-stone-800">{track.lyrics}</p>
           <p className="mt-3 text-xs text-stone-500">{track.note}</p>
         </div>
       </div>
-      <p className="text-[10px] leading-relaxed text-stone-500">Audio streams from its publisher's embedded source; BHAVYA shows the playback controls and lyrics in the same view. More recordings will appear as verified track-and-lyrics pairs are added.</p>
+      <p className="text-[10px] leading-relaxed text-stone-500">Audio is streamed from the publisher's YouTube embed; playback controls and lyrics remain on BHAVYA. Only recordings with verified source details are listed.</p>
     </section>
   );
 };
