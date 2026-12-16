@@ -24,6 +24,134 @@ interface Props {
   onSendChatSocket: (msg: ChatMessage) => void;
 }
 
+
+const TIRTHANKARS = [
+  'Rishabhanatha (Adinath)', 'Ajitanatha', 'Sambhavnath', 'Abhinandannath',
+  'Sumatinath', 'Padmaprabha', 'Suparshvanath', 'Chandraprabha',
+  'Pushpadanta (Suvidhinath)', 'Sheetalnath', 'Sh्रेyansnath', 'Vasupujya',
+  'Vimalnath', 'Anantnath', 'Dharmanath', 'Shantinath',
+  'Kunthunath', 'Aranath', 'Mallinath', 'Munisuvratnath',
+  'Naminath', 'Neminath', 'Parshvanath', 'Mahavira'
+];
+
+const BHAKTI_CATEGORIES = [
+  { id: 'all', en: 'All', hi: 'सभी' },
+  { id: 'bhajan', en: 'Bhajan', hi: 'भजन' },
+  { id: 'aarti', en: 'Aarti & Stuti', hi: 'आरती व स्तुति' },
+  { id: 'puja', en: 'Puja / Vidhan', hi: 'पूजा / विधान' },
+  { id: 'paath', en: 'Paath / Stotra', hi: 'पाठ / स्तोत्र' },
+  { id: 'sutra', en: 'Sutra / Pratikraman', hi: 'सूत्र / प्रतिक्रमण' },
+  { id: 'stavan', en: 'Stavan / Stotra', hi: 'स्तवन / स्तोत्र' },
+];
+
+const BHAKTI_SOURCES = {
+  digambar: {
+    title: 'Digambar Bhakti & Poojan',
+    description: 'A dedicated Digambar collection with bhakti, aarti, stuti, poojan, vidhan, gatha paath and audio shastra.',
+    main: 'https://vitragelibrary.org/',
+    audio: 'https://vitragelibrary.org/',
+    lyrics: 'https://jainbhakti.com/',
+    label: 'Vitrag e-Library · 1,300+ audio entries',
+  },
+  shwetambar: {
+    title: 'Shwetambar Sutra & Bhakti',
+    description: 'Sutra recitations, Pratikraman, stotras, puja and aarti recordings, with source-provided playback.',
+    main: 'https://www.jainism.info/public/sutras',
+    audio: 'https://www.jainism.info/public/sutras',
+    lyrics: 'https://jainbhakti.com/',
+    label: 'Jainism.info · 119 recordings',
+  },
+};
+
+const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage }> = ({ tradition, language }) => {
+  const [activeTradition, setActiveTradition] = useState<'digambar' | 'shwetambar'>(tradition === 'shwetambar' ? 'shwetambar' : 'digambar');
+  const [category, setCategory] = useState('all');
+  const [tirthankar, setTirthankar] = useState('all');
+  const [showPlayer, setShowPlayer] = useState(false);
+  const isHi = language === 'hi';
+  const source = BHAKTI_SOURCES[activeTradition];
+  const filteredCategories = BHAKTI_CATEGORIES.filter((item) => category === 'all' || item.id === category);
+
+  return (
+    <section className="space-y-5 rounded-3xl border border-amber-200 bg-gradient-to-br from-[#fffdf7] to-[#fbf3df] p-4 sm:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-800">BHAVYA · DEVOTIONAL LIBRARY</p>
+          <h3 className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-stone-900">{isHi ? 'भक्ति, पूजा एवं पाठ संग्रह' : 'Bhakti, Puja & Paath'}</h3>
+          <p className="mt-1 max-w-2xl text-sm text-stone-600">{isHi ? 'संप्रदाय के अनुसार भजन, आरती, पूजा, स्तोत्र और जिनवाणी सुनें व पढ़ें।' : 'Explore bhajans, aartis, puja, stotras and Jain scripture recitations, organised by tradition.'}</p>
+        </div>
+        <span className="rounded-full border border-amber-300 bg-white/80 px-3 py-1.5 text-xs font-semibold text-amber-900">{source.label}</span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 rounded-2xl bg-white/70 p-1.5 sm:max-w-md">
+        <button type="button" onClick={() => { setActiveTradition('digambar'); setShowPlayer(false); }} className={`rounded-xl px-3 py-3 text-sm font-bold transition ${activeTradition === 'digambar' ? 'bg-stone-900 text-amber-100 shadow' : 'text-stone-600 hover:bg-amber-50'}`}>दिगम्बर · Digambar</button>
+        <button type="button" onClick={() => { setActiveTradition('shwetambar'); setShowPlayer(false); }} className={`rounded-xl px-3 py-3 text-sm font-bold transition ${activeTradition === 'shwetambar' ? 'bg-stone-900 text-amber-100 shadow' : 'text-stone-600 hover:bg-amber-50'}`}>श्वेताम्बर · Shwetambar</button>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {BHAKTI_CATEGORIES.map((item) => (
+          <button key={item.id} type="button" onClick={() => setCategory(item.id)} className={`rounded-full border px-3 py-2 text-xs font-semibold transition ${category === item.id ? 'border-amber-700 bg-amber-700 text-white' : 'border-amber-200 bg-white text-stone-700 hover:bg-amber-50'}`}>
+            {isHi ? item.hi : item.en}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.1fr]">
+        <div className="rounded-2xl border border-amber-200 bg-white/85 p-4">
+          <div className="flex items-center gap-2">
+            <BookOpen className="h-5 w-5 text-amber-700" />
+            <h4 className="font-display text-lg font-semibold text-stone-900">{source.title}</h4>
+          </div>
+          <p className="mt-2 text-sm leading-relaxed text-stone-600">{source.description}</p>
+          <div className="mt-4 grid gap-2">
+            <a href={source.audio} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-xl bg-amber-50 px-3 py-3 text-sm font-semibold text-stone-900 hover:bg-amber-100">
+              <span>♫ {isHi ? 'ऑडियो लाइब्रेरी खोलें' : 'Open audio library'}</span><span>↗</span>
+            </a>
+            <a href={source.lyrics} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-xl border border-amber-200 px-3 py-3 text-sm font-semibold text-stone-800 hover:bg-amber-50">
+              <span>▤ {isHi ? 'गीत व स्तुति के बोल' : 'Lyrics & devotional texts'}</span><span>↗</span>
+            </a>
+            <a href={source.main} target="_blank" rel="noreferrer" className="text-xs font-medium text-amber-800 underline underline-offset-4">{isHi ? 'सभी संग्रह देखें' : 'Browse the complete collection'}</a>
+          </div>
+          <p className="mt-3 text-[11px] leading-relaxed text-stone-500">{isHi ? 'ऑडियो और बोल मूल स्रोत पर उपलब्ध हैं। प्ले, पॉज़ और म्यूट नियंत्रण स्रोत के अपने प्लेयर में मिलेंगे।' : 'Audio and lyrics remain hosted by their original publishers. Use the source player for play, pause and mute controls.'}</p>
+        </div>
+
+        <div className="rounded-2xl border border-amber-200 bg-white/85 p-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <h4 className="font-display text-lg font-semibold text-stone-900">{isHi ? 'तीर्थंकर अनुसार पाठ' : 'Paath by Tirthankar'}</h4>
+            <select value={tirthankar} onChange={(e) => setTirthankar(e.target.value)} className="max-w-full rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs text-stone-800">
+              <option value="all">{isHi ? 'सभी 24 तीर्थंकर' : 'All 24 Tirthankars'}</option>
+              {TIRTHANKARS.map((name, index) => <option key={name} value={name}>{index + 1}. {name}</option>)}
+            </select>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {TIRTHANKARS.filter((name) => tirthankar === 'all' || tirthankar === name).map((name, index) => (
+              <a key={name} href={activeTradition === 'digambar' ? source.main : source.audio} target="_blank" rel="noreferrer" className="rounded-xl border border-amber-100 bg-[#fffdf8] p-2.5 text-xs font-medium text-stone-700 hover:border-amber-400 hover:bg-amber-50">
+                <span className="block text-[10px] text-amber-700">{TIRTHANKARS.indexOf(name) + 1} / 24</span>{name}
+                <span className="mt-1 block text-[10px] text-stone-500">{isHi ? 'पाठ व स्तुति खोजें ↗' : 'Find paath & stuti ↗'}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-amber-200 bg-white/80 p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h4 className="font-display text-lg font-semibold text-stone-900">{isHi ? 'सुनें — मूल ऑडियो प्लेयर' : 'Listen — source audio player'}</h4>
+            <p className="text-xs text-stone-500">{isHi ? 'प्ले / पॉज़ / म्यूट नियंत्रण रिकॉर्डिंग के साथ उपलब्ध हैं।' : 'Play, pause and mute controls are provided by the recording player.'}</p>
+          </div>
+          <button type="button" onClick={() => setShowPlayer((v) => !v)} className="rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-bold text-amber-100 hover:bg-stone-700">{showPlayer ? (isHi ? 'प्लेयर बंद करें' : 'Hide player') : (isHi ? 'प्लेयर खोलें' : 'Open player')}</button>
+        </div>
+        {showPlayer && <div className="mt-3 overflow-hidden rounded-xl border border-amber-100 bg-stone-50">
+          <iframe title={source.title + ' audio library'} src={source.audio} className="h-[520px] w-full" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" />
+        </div>}
+      </div>
+      <p className="text-[10px] leading-relaxed text-stone-500">Content and recordings are provided by third-party Jain libraries. BHAVYA does not rehost audio or claim ownership; availability and playback depend on the original publisher.</p>
+    </section>
+  );
+};
+
+
 export const CommunityAndDevotionalsView: React.FC<Props> = ({
   devotionals,
   tradition,
@@ -232,6 +360,10 @@ export const CommunityAndDevotionalsView: React.FC<Props> = ({
           </div>
         </form>
       )}
+
+
+      {/* Tradition-wise Bhakti & Paath Library */}
+      <BhaktiLibrary tradition={tradition} language={language} />
 
       {/* Split: Left Daily Devotionals | Right Real-Time Community Chat */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
