@@ -32,6 +32,16 @@ const TIRTHANKARS = [
   'मल्लिनाथ', 'मुनिसुव्रतनाथ', 'नमिनाथ', 'नेमिनाथ', 'पार्श्वनाथ', 'महावीर स्वामी'
 ];
 
+
+const COMMON_TIRTHANKAR_RITUALS = [
+  { id: 'abhishek', title: 'Abhishek / Prakshal', hi: 'अभिषेक / प्रक्षाल', category: 'Puja', description: 'Jinendra pratima ka pavitra jal se abhishek; iske saath Jinendra ke gunon ka smaran aur shuddhi-bhav rakha jata hai.', en: 'Ritual bathing of the Jina image with pure water, accompanied by remembrance of the Jina’s virtues and inner purification.', source: 'Compendium of Jainism, Rituals – Going to the Temple; Digambar Jain Pooja English, Jal Abhishek Path & Shanti Dhara.' },
+  { id: 'ashtadravya', title: 'Ashtadravya / Dravya Puja', hi: 'अष्टद्रव्य / द्रव्य पूजा', category: 'Puja', description: 'Jal, chandan, akshat, pushp, naivedya, deep, dhoop aur phal/argya jaise dravya se Jinendra ki puja. Sampraday aur paddhati ke anusaar kram/dravya badal sakte hain.', en: 'Eight-substance worship using offerings such as water, sandalwood, rice, flowers, food offering, lamp, incense and fruit/argya. The exact order and materials vary by tradition and ritual manual.', source: 'Digambar Jain Pooja English, Pooja Prarambh, Arghas and Samuchchaya Pooja.' },
+  { id: 'shantipath', title: 'Shanti Path', hi: 'शांति पाठ', category: 'Paath', description: 'Jinendra, Siddha, Acharya, Upadhyaya aur Sadhu ke prati vandana ke saath mangal aur shanti ki prarthana.', en: 'A concluding benedictory recitation invoking auspiciousness and peace, with reverence for the Jain Panch Parmesthi.', source: 'Digambar Jain Pooja English, Shanti Paath; Compendium of Jainism, Digambar Puja Rituals.' },
+  { id: 'mangalpath', title: 'Swasti Mangal Path', hi: 'स्वस्ति मंगल पाठ', category: 'Paath', description: '24 Tirthankaron ke naam lekar swasti aur mangal ki kamna karne wala path.', en: 'A benedictory recitation naming all 24 Tirthankaras and wishing auspiciousness.', source: 'Digambar Jain Pooja English, Swasti Mangal Paath.' },
+  { id: 'aarti', title: 'Jinendra Aarti', hi: 'जिनेन्द्र आरती', category: 'Aarti', description: 'Jinendra Bhagwan ke gunon ki stuti ke saath deep-aradhana. Alag-alag mandir aur paramparaon mein aarti ke bol aur dhun alag ho sakte hain.', en: 'Lamp offering accompanied by praise of the Jina’s virtues. Aarti wording and melody vary between temples and traditions.', source: 'Digambar Jain Pooja English, Panchparmesthi, Mahavir and Adinath Aarti sections.' },
+  { id: 'namokar', title: 'Navkar / Namokar Mantra', hi: 'णमोकार / नवकार मंत्र', category: 'Sutra', description: 'णमो अरिहंताणं, णमो सिद्धाणं, णमो आयरियाणं, णमो उवज्झायाणं, णमो लोए सव्वसाहूणं।', en: 'The fivefold obeisance mantra to Arihants, Siddhas, Acharyas, Upadhyayas and all Sadhus.', source: 'Digambar Jain Pooja English, Namokar Mantra.' },
+];
+
 const BHAKTI_CATEGORIES = [
   { id: 'all', en: 'All', hi: 'सभी' },
   { id: 'bhajan', en: 'Bhajan', hi: 'भजन' },
@@ -62,7 +72,6 @@ const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage 
   const [tirthankar, setTirthankar] = useState('all');
   const [track, setTrack] = useState(DEVOTIONAL_TRACKS[0]);
   const [playing, setPlaying] = useState(false);
-  const [muted, setMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playerReady, setPlayerReady] = useState(false);
@@ -127,8 +136,7 @@ const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage 
     return () => { cancelled = true; };
   }, [track.videoId]);
 
-  useEffect(() => {
-    if (!playing || !playerReady) return;
+  useEffect(() => {    if (!playing || !playerReady) return;
     const timer = window.setInterval(() => {
       const player = playerRef.current;
       if (!player) return;
@@ -142,12 +150,6 @@ const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage 
     if (!playerReady || !playerRef.current) return;
     if (playing) playerRef.current.pauseVideo();
     else playerRef.current.playVideo();
-  };
-  const toggleMute = () => {
-    if (!playerReady || !playerRef.current) return;
-    if (muted) playerRef.current.unMute();
-    else playerRef.current.mute();
-    setMuted(!muted);
   };
   const seek = (value: number) => {
     setCurrentTime(value);
@@ -185,6 +187,24 @@ const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage 
         </div>
       </div>
 
+
+      <div className="rounded-2xl border border-amber-200 bg-white p-4">
+        <h4 className="font-display text-lg font-semibold text-stone-900">{isHi ? 'चयनित तीर्थंकर की पूजा एवं पाठ' : 'Puja & Paath for the selected Tirthankar'}</h4>
+        <p className="mt-1 text-xs text-stone-500">{isHi ? (tirthankar === 'all' ? '24 तीर्थंकरों के लिए प्रचलित सामान्य जिन-पूजन क्रम। किसी विशेष जिनालय की विधि अलग हो सकती है।' : `श्री ${tirthankar} भगवान के नाम से सामान्य जिन-पूजन क्रम।`) : (tirthankar === 'all' ? 'Common Jain worship sequence for all 24 Tirthankaras. A temple’s specific paddhati may differ.' : `Common Jinendra worship sequence dedicated to Shri ${tirthankar}.`)}</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {COMMON_TIRTHANKAR_RITUALS.map((ritual) => (
+            <article key={ritual.id} className="rounded-xl border border-amber-100 bg-amber-50/50 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <strong className="text-sm text-stone-900">{isHi ? ritual.hi : ritual.title}</strong>
+                <span className="rounded-full bg-white px-2 py-1 text-[10px] font-semibold text-amber-800">{ritual.category}</span>
+              </div>
+              <p className="mt-2 whitespace-pre-line text-sm leading-6 text-stone-700">{isHi ? ritual.description : ritual.en}</p>
+              <p className="mt-2 text-[10px] leading-4 text-stone-500">Source: {ritual.source}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+
       <div className="rounded-2xl border border-amber-200 bg-white p-4">
         <h4 className="font-display text-lg font-semibold text-stone-900">{isHi ? 'सत्यापित रिकॉर्डिंग' : 'Verified recordings'}</h4>
         {visibleTracks.length === 0 ? <p className="mt-3 rounded-xl bg-amber-50 p-4 text-sm text-stone-600">{isHi ? 'इस चयन के लिए सत्यापित ऑडियो अभी उपलब्ध नहीं है।' : 'No verified audio-and-lyrics pair is available for this selection yet.'}</p> : visibleTracks.map((item) => (
@@ -200,16 +220,12 @@ const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage 
           <div><h4 className="font-semibold text-stone-900">{track.title}</h4><p className="text-xs text-stone-500">{track.subtitle}</p></div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={togglePlay} disabled={!playerReady} className="rounded-full bg-stone-900 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{playing ? 'Ⅱ Pause' : '▶ Play'}</button>
-            <button type="button" onClick={toggleMute} disabled={!playerReady} className="rounded-full border border-amber-300 px-4 py-2.5 text-sm font-semibold text-stone-800 disabled:opacity-50">{muted ? 'Unmute' : 'Mute'}</button>
           </div>
         </div>
         <div className="mt-4 flex items-center gap-3 text-xs tabular-nums text-stone-500">
           <span className="w-10 text-right">{formatTime(currentTime)}</span>
           <input aria-label="Seek audio" type="range" min="0" max={Math.max(duration, 1)} step="1" value={Math.min(currentTime, duration || 0)} onChange={(e) => seek(Number(e.target.value))} disabled={!playerReady || !duration} className="h-2 min-w-0 flex-1 cursor-pointer accent-amber-700" />
           <span className="w-10">{formatTime(duration)}</span>
-        </div>
-        <div className="mt-3 flex justify-end">
-          <button type="button" onClick={() => { playerRef.current?.setVolume(0); playerRef.current?.mute(); setMuted(true); }} className="text-xs text-stone-500 hover:text-stone-900">Mute audio</button>
         </div>
         <div className="fixed -left-[10000px] top-0 h-[200px] w-[200px] overflow-hidden" aria-hidden="true">
           <div ref={playerHostRef} />
@@ -257,8 +273,7 @@ export const CommunityAndDevotionalsView: React.FC<Props> = ({
 
   const [activeChannel, setActiveChannel] = useState<ChatChannel>('general');
   const [chatText, setChatText] = useState('');
-  const [sending, setSending] = useState(false);
-  const [selectedDevotional, setSelectedDevotional] = useState<DevotionalItem>(
+  const [sending, setSending] = useState(false);  const [selectedDevotional, setSelectedDevotional] = useState<DevotionalItem>(
     devotionals[0]
   );
 
@@ -387,8 +402,7 @@ export const CommunityAndDevotionalsView: React.FC<Props> = ({
       {showAddDevotional && (
         <form
           onSubmit={(e) => void handleShareDevotional(e)}
-          className="marble-card border border-amber-200 rounded-2xl p-5 space-y-3"
-        >
+          className="marble-card border border-amber-200 rounded-2xl p-5 space-y-3"        >
           <h3 className="font-display text-lg font-semibold text-stone-900">
             Share a Devotional Sutra or Quote
           </h3>
@@ -517,8 +531,7 @@ export const CommunityAndDevotionalsView: React.FC<Props> = ({
                 {t.community.chatTitle}
               </h3>
               <span className="text-xs text-stone-500">
-                · {wsConnected ? t.community.liveStatus : t.community.reconnecting}
-              </span>
+                · {wsConnected ? t.community.liveStatus : t.community.reconnecting}              </span>
             </div>
 
             <div className="flex items-center gap-1 overflow-x-auto">
