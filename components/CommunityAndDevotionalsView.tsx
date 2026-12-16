@@ -49,7 +49,7 @@ const BHAKTI_SOURCES = {
     title: 'Digambar Bhakti & Poojan',
     description: 'A dedicated Digambar collection with bhakti, aarti, stuti, poojan, vidhan, gatha paath and audio shastra.',
     main: 'https://vitragelibrary.org/',
-    audio: 'https://vitragelibrary.org/',
+    audio: 'https://jainism.info/sutras',
     lyrics: 'https://jainbhakti.com/',
     label: 'Vitrag e-Library · 1,300+ audio entries',
   },
@@ -57,7 +57,7 @@ const BHAKTI_SOURCES = {
     title: 'Shwetambar Sutra & Bhakti',
     description: 'Sutra recitations, Pratikraman, stotras, puja and aarti recordings, with source-provided playback.',
     main: 'https://www.jainism.info/public/sutras',
-    audio: 'https://www.jainism.info/public/sutras',
+    audio: 'https://jainism.info/sutras',
     lyrics: 'https://jainbhakti.com/',
     label: 'Jainism.info · 119 recordings',
   },
@@ -67,7 +67,8 @@ const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage 
   const [activeTradition, setActiveTradition] = useState<'digambar' | 'shwetambar'>(tradition === 'shwetambar' ? 'shwetambar' : 'digambar');
   const [category, setCategory] = useState('all');
   const [tirthankar, setTirthankar] = useState('all');
-  const [showPlayer, setShowPlayer] = useState(false);
+  const [showPlayer, setShowPlayer] = useState(true);
+  const [showLyrics, setShowLyrics] = useState(false);
   const isHi = language === 'hi';
   const source = BHAKTI_SOURCES[activeTradition];
   const filteredCategories = BHAKTI_CATEGORIES.filter((item) => category === 'all' || item.id === category);
@@ -104,13 +105,12 @@ const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage 
           </div>
           <p className="mt-2 text-sm leading-relaxed text-stone-600">{source.description}</p>
           <div className="mt-4 grid gap-2">
-            <a href={source.audio} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-xl bg-amber-50 px-3 py-3 text-sm font-semibold text-stone-900 hover:bg-amber-100">
-              <span>♫ {isHi ? 'ऑडियो लाइब्रेरी खोलें' : 'Open audio library'}</span><span>↗</span>
-            </a>
-            <a href={source.lyrics} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-xl border border-amber-200 px-3 py-3 text-sm font-semibold text-stone-800 hover:bg-amber-50">
-              <span>▤ {isHi ? 'गीत व स्तुति के बोल' : 'Lyrics & devotional texts'}</span><span>↗</span>
-            </a>
-            <a href={source.main} target="_blank" rel="noreferrer" className="text-xs font-medium text-amber-800 underline underline-offset-4">{isHi ? 'सभी संग्रह देखें' : 'Browse the complete collection'}</a>
+            <button type="button" onClick={() => setShowPlayer(true)} className="flex w-full items-center justify-between rounded-xl bg-amber-50 px-3 py-3 text-left text-sm font-semibold text-stone-900 hover:bg-amber-100">
+              <span>♫ {isHi ? 'BHAVYA में ऑडियो सुनें' : 'Listen to audio inside BHAVYA'}</span><span>▶</span>
+            </button>
+            <button type="button" onClick={() => setShowLyrics((v) => !v)} className="flex w-full items-center justify-between rounded-xl border border-amber-200 px-3 py-3 text-left text-sm font-semibold text-stone-800 hover:bg-amber-50">
+              <span>▤ {isHi ? 'BHAVYA में गीत व स्तुति के बोल' : 'Lyrics & devotional texts inside BHAVYA'}</span><span>{showLyrics ? '−' : '+'}</span>
+            </button>
           </div>
           <p className="mt-3 text-[11px] leading-relaxed text-stone-500">{isHi ? 'ऑडियो और बोल मूल स्रोत पर उपलब्ध हैं। प्ले, पॉज़ और म्यूट नियंत्रण स्रोत के अपने प्लेयर में मिलेंगे।' : 'Audio and lyrics remain hosted by their original publishers. Use the source player for play, pause and mute controls.'}</p>
         </div>
@@ -143,7 +143,10 @@ const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage 
           <button type="button" onClick={() => setShowPlayer((v) => !v)} className="rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-bold text-amber-100 hover:bg-stone-700">{showPlayer ? (isHi ? 'प्लेयर बंद करें' : 'Hide player') : (isHi ? 'प्लेयर खोलें' : 'Open player')}</button>
         </div>
         {showPlayer && <div className="mt-3 overflow-hidden rounded-xl border border-amber-100 bg-stone-50">
-          <iframe title={source.title + ' audio library'} src={source.audio} className="h-[520px] w-full" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" />
+          <iframe title={source.title + ' audio library'} src={source.audio} className="h-[650px] w-full" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" />
+        </div>}
+        {showLyrics && <div className="mt-3 overflow-hidden rounded-xl border border-amber-100 bg-stone-50">
+          <iframe title="Jain devotional lyrics library" src={source.lyrics} className="h-[650px] w-full" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
         </div>}
       </div>
       <p className="text-[10px] leading-relaxed text-stone-500">Content and recordings are provided by third-party Jain libraries. BHAVYA does not rehost audio or claim ownership; availability and playback depend on the original publisher.</p>
