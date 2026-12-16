@@ -1,0 +1,6 @@
+{
+  "name": "BHAVYA",
+  "description": "BHAVYA — All-in-one Jain community app for live Guru Vihar tracking and route planning, interactive temple maps with community ratings and photos, state-wise real-time events, Sodh Ahar food finder, daily devotionals, community chat, verified donations, and live ritual broadcasts.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

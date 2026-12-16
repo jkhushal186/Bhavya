@@ -1,0 +1,578 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'jkhushal186@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isCoordLat(val) {
+      return (val is number) && val >= -90 && val <= 90;
+    }
+
+    function isCoordLng(val) {
+      return (val is number) && val >= -180 && val <= 180;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'notifyGuruVihar', 'notifyEvents', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'homeState', 'notifyGuruVihar', 'notifyEvents', 'accountRole', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        isStr(data.email, 3, 200) &&
+        isStr(data.displayName, 1, 80) &&
+        (!('homeState' in data) || isStr(data.homeState, 0, 60)) &&
+        (!('accountRole' in data) || data.accountRole in ['devotee', 'organizer']) &&
+        data.notifyGuruVihar is bool &&
+        data.notifyEvents is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGuruVihar(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'title', 'sect', 'currentCity', 'currentState', 'nextDestination',
+          'currentLat', 'currentLng', 'destLat', 'destLng', 'headingDeg', 'viharPaceKmDay',
+          'sanghaSize', 'status', 'lastUpdateNote', 'visibility', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'title', 'sect', 'currentCity', 'currentState', 'nextDestination',
+          'currentLat', 'currentLng', 'destLat', 'destLng', 'headingDeg', 'viharPaceKmDay',
+          'sanghaSize', 'status', 'lastUpdateNote', 'visibility', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isStr(data.name, 2, 140) &&
+        isStr(data.title, 2, 80) &&
+        data.sect in ['Shwetambar Murtipujak', 'Sthanakvasi', 'Terapanth', 'Digambar'] &&
+        isStr(data.currentCity, 2, 80) &&
+        isStr(data.currentState, 2, 60) &&
+        isStr(data.nextDestination, 2, 140) &&
+        isCoordLat(data.currentLat) &&
+        isCoordLng(data.currentLng) &&
+        isCoordLat(data.destLat) &&
+        isCoordLng(data.destLng) &&
+        data.headingDeg is number && data.headingDeg >= 0 && data.headingDeg <= 360 &&
+        data.viharPaceKmDay is number && data.viharPaceKmDay >= 0 && data.viharPaceKmDay <= 60 &&
+        data.sanghaSize is int && data.sanghaSize >= 1 && data.sanghaSize <= 500 &&
+        data.status in ['Walking Vihar', 'Chaturmas Stay', 'Pravachan Halt', 'Rest Stop'] &&
+        isStr(data.lastUpdateNote, 1, 400) &&
+        data.visibility == 'public' &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTemple(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'sect', 'city', 'state', 'address', 'lat', 'lng', 'placeId',
+          'description', 'timings', 'photoUrl', 'avgRating', 'ratingCount', 'verified',
+          'visibility', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'sect', 'city', 'state', 'address', 'lat', 'lng', 'placeId',
+          'description', 'timings', 'photoUrl', 'avgRating', 'ratingCount', 'verified',
+          'visibility', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isStr(data.name, 2, 140) &&
+        data.sect in ['Shwetambar', 'Digambar', 'Sthanak', 'All Jain'] &&
+        isStr(data.city, 2, 80) &&
+        isStr(data.state, 2, 60) &&
+        isStr(data.address, 4, 240) &&
+        isCoordLat(data.lat) &&
+        isCoordLng(data.lng) &&
+        isStr(data.placeId, 0, 160) &&
+        isStr(data.description, 4, 600) &&
+        isStr(data.timings, 2, 120) &&
+        isStr(data.photoUrl, 0, 500) &&
+        data.avgRating is number && data.avgRating >= 0 && data.avgRating <= 5 &&
+        data.ratingCount is int && data.ratingCount >= 0 && data.ratingCount <= 1000000 &&
+        data.verified is bool &&
+        data.visibility == 'public' &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTempleRating(data) {
+      return data.keys().hasAll(['id', 'templeId', 'authorUid', 'authorName', 'stars', 'comment', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'templeId', 'authorUid', 'authorName', 'stars', 'comment', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.templeId) &&
+        isValidId(data.authorUid) &&
+        isStr(data.authorName, 1, 80) &&
+        data.stars is int && data.stars >= 1 && data.stars <= 5 &&
+        isStr(data.comment, 1, 400) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidTemplePhoto(data) {
+      return data.keys().hasAll(['id', 'templeId', 'uploaderUid', 'uploaderName', 'imageUrl', 'caption', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'templeId', 'uploaderUid', 'uploaderName', 'imageUrl', 'caption', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.templeId) &&
+        isValidId(data.uploaderUid) &&
+        isStr(data.uploaderName, 1, 80) &&
+        isStr(data.imageUrl, 1, 500) &&
+        isStr(data.caption, 1, 180) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidJainEvent(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'state', 'city', 'venue', 'startDate', 'endDate',
+          'organizer', 'description', 'rsvpCount', 'isLiveNow', 'visibility',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'category', 'state', 'city', 'venue', 'startDate', 'endDate',
+          'organizer', 'description', 'rsvpCount', 'isLiveNow', 'visibility',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isStr(data.title, 2, 140) &&
+        data.category in ['Pravachan', 'Panch Kalyanak', 'Yatra', 'Chaturmas', 'Puja & Bhakti', 'Seva'] &&
+        isStr(data.state, 2, 60) &&
+        isStr(data.city, 2, 80) &&
+        isStr(data.venue, 2, 160) &&
+        isStr(data.startDate, 4, 40) &&
+        isStr(data.endDate, 4, 40) &&
+        isStr(data.organizer, 2, 120) &&
+        isStr(data.description, 4, 600) &&
+        data.rsvpCount is int && data.rsvpCount >= 0 && data.rsvpCount <= 10000000 &&
+        data.isLiveNow is bool &&
+        data.visibility == 'public' &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFoodSpot(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'kind', 'state', 'city', 'address', 'lat', 'lng',
+          'sodhAharCertified', 'noRootVeg', 'chauviharAvailable', 'timings',
+          'priceRange', 'contactPhone', 'photoUrl', 'avgRating', 'visibility',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'kind', 'state', 'city', 'address', 'lat', 'lng',
+          'sodhAharCertified', 'noRootVeg', 'chauviharAvailable', 'timings',
+          'priceRange', 'contactPhone', 'photoUrl', 'avgRating', 'visibility',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isStr(data.name, 2, 140) &&
+        data.kind in ['Sodh Ahar Kitchen', 'Jain Bhojanalaya', 'Pure Veg Restaurant', 'Tiffin Seva'] &&
+        isStr(data.state, 2, 60) &&
+        isStr(data.city, 2, 80) &&
+        isStr(data.address, 4, 240) &&
+        isCoordLat(data.lat) &&
+        isCoordLng(data.lng) &&
+        data.sodhAharCertified is bool &&
+        data.noRootVeg is bool &&
+        data.chauviharAvailable is bool &&
+        isStr(data.timings, 2, 120) &&
+        isStr(data.priceRange, 1, 40) &&
+        isStr(data.contactPhone, 0, 30) &&
+        isStr(data.photoUrl, 0, 500) &&
+        data.avgRating is number && data.avgRating >= 0 && data.avgRating <= 5 &&
+        data.visibility == 'public' &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDevotional(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'sutraText', 'transliteration', 'meaning',
+          'tithiNote', 'choviharTime', 'visibility', 'createdByUid', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'category', 'sutraText', 'transliteration', 'meaning',
+          'tithiNote', 'choviharTime', 'visibility', 'createdByUid', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isStr(data.title, 2, 120) &&
+        data.category in ['Mantra', 'Stavan', 'Sutra', 'Pachkhan', 'Daily Vani'] &&
+        isStr(data.sutraText, 2, 1200) &&
+        isStr(data.transliteration, 2, 1200) &&
+        isStr(data.meaning, 2, 1200) &&
+        isStr(data.tithiNote, 1, 120) &&
+        isStr(data.choviharTime, 1, 60) &&
+        data.visibility == 'public' &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll([
+          'id', 'channel', 'authorUid', 'authorName', 'text', 'visibility', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'channel', 'authorUid', 'authorName', 'text', 'visibility', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.channel in ['general', 'vihar-alerts', 'tirth-yatra', 'sodh-ahar'] &&
+        isValidId(data.authorUid) &&
+        isStr(data.authorName, 1, 80) &&
+        isStr(data.text, 1, 600) &&
+        data.visibility == 'public' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidDonation(data) {
+      return data.keys().hasAll([
+          'id', 'donorUid', 'donorName', 'targetType', 'targetId', 'targetName',
+          'amountInr', 'paymentMethod', 'paymentStatus', 'gatewayOrderId', 'receiptCode', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'donorUid', 'donorName', 'targetType', 'targetId', 'targetName',
+          'recipientOwnerUid', 'amountInr', 'paymentMethod', 'paymentStatus', 'gatewayOrderId', 'receiptCode', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.donorUid) &&
+        isStr(data.donorName, 1, 80) &&
+        data.targetType in ['temple', 'event', 'trust'] &&
+        isValidId(data.targetId) &&
+        isStr(data.targetName, 2, 160) &&
+        (!('recipientOwnerUid' in data) || isValidId(data.recipientOwnerUid)) &&
+        data.amountInr is number && data.amountInr >= 11 && data.amountInr <= 10000000 &&
+        data.paymentMethod in ['UPI', 'Card', 'NetBanking'] &&
+        data.paymentStatus == 'paid' &&
+        isStr(data.gatewayOrderId, 4, 120) &&
+        isStr(data.receiptCode, 4, 80) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSevaRecipient(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'ownerName', 'entityType', 'name', 'state', 'city',
+          'upiId', 'bankAccountHolder', 'bankInfo', 'reg80G', 'description',
+          'totalReceivedInr', 'visibility', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'ownerName', 'entityType', 'name', 'state', 'city',
+          'upiId', 'bankAccountHolder', 'bankInfo', 'reg80G', 'description',
+          'totalReceivedInr', 'visibility', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        isStr(data.ownerName, 1, 80) &&
+        data.entityType in ['trust', 'temple', 'event'] &&
+        isStr(data.name, 2, 160) &&
+        isStr(data.state, 2, 60) &&
+        isStr(data.city, 2, 80) &&
+        isStr(data.upiId, 3, 120) &&
+        isStr(data.bankAccountHolder, 2, 120) &&
+        isStr(data.bankInfo, 0, 180) &&
+        isStr(data.reg80G, 0, 80) &&
+        isStr(data.description, 2, 400) &&
+        data.totalReceivedInr is number && data.totalReceivedInr >= 0 && data.totalReceivedInr <= 1000000000 &&
+        data.visibility == 'public' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLiveStream(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'templeOrVenue', 'state', 'hostUid', 'hostName',
+          'status', 'viewerCount', 'thumbnailUrl', 'visibility', 'startedAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'category', 'templeOrVenue', 'state', 'hostUid', 'hostName',
+          'status', 'viewerCount', 'thumbnailUrl', 'visibility', 'startedAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isStr(data.title, 2, 140) &&
+        data.category in ['Temple Aarti', 'Snatra Puja', 'Guru Pravachan', 'Community Event'] &&
+        isStr(data.templeOrVenue, 2, 140) &&
+        isStr(data.state, 2, 60) &&
+        isValidId(data.hostUid) &&
+        isStr(data.hostName, 1, 80) &&
+        data.status in ['live', 'ended'] &&
+        data.viewerCount is int && data.viewerCount >= 0 && data.viewerCount <= 1000000 &&
+        isStr(data.thumbnailUrl, 0, 500) &&
+        data.visibility == 'public' &&
+        data.startedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Private User Profiles (PII Isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        (isOwner(userId) || isAdmin()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'homeState', 'notifyGuruVihar', 'notifyEvents', 'accountRole', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Live Guru Vihar Locations & Route Updates
+    match /gurus/{guruId} {
+      allow get: if isValidId(guruId) && (resource.data.visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isAdmin();
+      allow create: if isVerified() && isValidId(guruId) && isValidGuruVihar(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(guruId) && isValidGuruVihar(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'currentCity', 'currentState', 'nextDestination', 'currentLat', 'currentLng',
+            'destLat', 'destLng', 'headingDeg', 'status', 'lastUpdateNote', 'updatedAt'
+          ])
+        );
+      allow delete: if isAdmin() && isValidId(guruId);
+    }
+
+    // Temples Directory & User Ratings/Photos Subcollections
+    match /temples/{templeId} {
+      allow get: if isValidId(templeId) && (resource.data.visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isAdmin();
+      allow create: if isVerified() && isValidId(templeId) && isValidTemple(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        (isAdmin() || incoming().verified == false) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(templeId) && isValidTemple(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().verified == existing().verified &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['avgRating', 'ratingCount', 'photoUrl', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(templeId);
+
+      match /ratings/{ratingId} {
+        allow get: if isValidId(templeId) && isValidId(ratingId) &&
+          exists(/databases/$(database)/documents/temples/$(templeId));
+        allow list: if isValidId(templeId) && resource.data.templeId == templeId;
+        allow create: if isVerified() && isValidId(templeId) && isValidId(ratingId) &&
+          isValidTempleRating(incoming()) &&
+          incoming().templeId == templeId &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/temples/$(templeId));
+        allow update: if false;
+        allow delete: if isValidId(templeId) && isValidId(ratingId) &&
+          (isOwner(resource.data.authorUid) || isAdmin());
+      }
+
+      match /photos/{photoId} {
+        allow get: if isValidId(templeId) && isValidId(photoId) &&
+          exists(/databases/$(database)/documents/temples/$(templeId));
+        allow list: if isValidId(templeId) && resource.data.templeId == templeId;
+        allow create: if isVerified() && isValidId(templeId) && isValidId(photoId) &&
+          isValidTemplePhoto(incoming()) &&
+          incoming().templeId == templeId &&
+          incoming().uploaderUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/temples/$(templeId));
+        allow update: if false;
+        allow delete: if isValidId(templeId) && isValidId(photoId) &&
+          (isOwner(resource.data.uploaderUid) || isAdmin());
+      }
+    }
+
+    // State-Wise Events
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && (resource.data.visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isAdmin();
+      allow create: if isVerified() && isValidId(eventId) && isValidJainEvent(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(eventId) && isValidJainEvent(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (isOwner(existing().createdByUid) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'isLiveNow', 'rsvpCount', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['rsvpCount', 'updatedAt']) && incoming().rsvpCount == existing().rsvpCount + 1)
+        );
+      allow delete: if isValidId(eventId) && (isOwner(resource.data.createdByUid) || isAdmin());
+    }
+
+    // Jain Food Finder & Sodh Ahar
+    match /foodSpots/{spotId} {
+      allow get: if isValidId(spotId) && (resource.data.visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isAdmin();
+      allow create: if isVerified() && isValidId(spotId) && isValidFoodSpot(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(spotId) && isValidFoodSpot(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (isOwner(existing().createdByUid) && incoming().diff(existing()).affectedKeys().hasOnly(['timings', 'chauviharAvailable', 'sodhAharCertified', 'photoUrl', 'updatedAt']))
+        );
+      allow delete: if isValidId(spotId) && (isOwner(resource.data.createdByUid) || isAdmin());
+    }
+
+    // Daily Devotionals
+    match /devotionals/{devotionalId} {
+      allow get: if isValidId(devotionalId) && (resource.data.visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isAdmin();
+      allow create: if isVerified() && isValidId(devotionalId) && isValidDevotional(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if isAdmin() && isValidId(devotionalId);
+    }
+
+    // Community Sangha Chat
+    match /chatMessages/{messageId} {
+      allow get: if isValidId(messageId) && (resource.data.visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isAdmin();
+      allow create: if isVerified() && isValidId(messageId) && isValidChatMessage(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(messageId) && (isOwner(resource.data.authorUid) || isAdmin());
+    }
+
+    // Secure Donations Ledger (Donor & Receiving Trust/Temple/Event Protected)
+    match /donations/{donationId} {
+      allow get: if isValidId(donationId) && (
+        isOwner(resource.data.donorUid) ||
+        ('recipientOwnerUid' in resource.data && isOwner(resource.data.recipientOwnerUid)) ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.donorUid == request.auth.uid ||
+        ('recipientOwnerUid' in resource.data && resource.data.recipientOwnerUid == request.auth.uid) ||
+        isAdmin()
+      );
+      allow create: if isVerified() && isValidId(donationId) && isValidDonation(incoming()) &&
+        incoming().donorUid == request.auth.uid &&
+        incoming().paymentStatus == 'paid' &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Registered Trusts, Temples & Events Accepting Donations
+    match /sevaRecipients/{recipientId} {
+      allow get: if isValidId(recipientId) && (resource.data.visibility == 'public' || isOwner(resource.data.ownerUid) || isAdmin());
+      allow list: if resource.data.visibility == 'public' || (isSignedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow create: if isVerified() && isValidId(recipientId) && isValidSevaRecipient(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().totalReceivedInr == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(recipientId) && isValidSevaRecipient(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerUid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'entityType', 'name', 'state', 'city', 'upiId',
+              'bankAccountHolder', 'bankInfo', 'reg80G', 'description', 'updatedAt'
+            ])
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalReceivedInr', 'updatedAt']) &&
+            incoming().totalReceivedInr > existing().totalReceivedInr &&
+            incoming().totalReceivedInr <= existing().totalReceivedInr + 10000000
+          )
+        );
+      allow delete: if isValidId(recipientId) && (isOwner(resource.data.ownerUid) || isAdmin());
+    }
+
+    // Go Live Ritual & Event Broadcasts
+    match /liveStreams/{streamId} {
+      allow get: if isValidId(streamId) && (resource.data.visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isAdmin();
+      allow create: if isVerified() && isValidId(streamId) && isValidLiveStream(incoming()) &&
+        incoming().hostUid == request.auth.uid &&
+        incoming().status == 'live' &&
+        incoming().startedAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(streamId) && isValidLiveStream(incoming()) &&
+        (isAdmin() || existing().status != 'ended') &&
+        incoming().hostUid == existing().hostUid &&
+        incoming().startedAt == existing().startedAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (isOwner(existing().hostUid) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'viewerCount', 'updatedAt'])) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['viewerCount', 'updatedAt'])
+        );
+      allow delete: if isAdmin() && isValidId(streamId);
+    }
+
+    // Admins Registry (Read-only for self check)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, create, update, delete: if false;
+    }
+  }
+}

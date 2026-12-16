@@ -1,0 +1,308 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account and notification preferences for BHAVYA.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "homeState": { "type": "string", "maxLength": 60 },
+        "notifyGuruVihar": { "type": "boolean" },
+        "notifyEvents": { "type": "boolean" },
+        "accountRole": { "type": "string", "enum": ["devotee", "organizer"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "notifyGuruVihar", "notifyEvents", "createdAt", "updatedAt"]
+    },
+    "GuruVihar": {
+      "title": "GuruVihar",
+      "description": "Live location, direction, and destination plan of Jain Sadhus and Sadhvis on Vihar.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 140 },
+        "title": { "type": "string", "maxLength": 80 },
+        "sect": { "type": "string", "enum": ["Shwetambar Murtipujak", "Sthanakvasi", "Terapanth", "Digambar"] },
+        "currentCity": { "type": "string", "maxLength": 80 },
+        "currentState": { "type": "string", "maxLength": 60 },
+        "nextDestination": { "type": "string", "maxLength": 140 },
+        "currentLat": { "type": "number" },
+        "currentLng": { "type": "number" },
+        "destLat": { "type": "number" },
+        "destLng": { "type": "number" },
+        "headingDeg": { "type": "number" },
+        "viharPaceKmDay": { "type": "number" },
+        "sanghaSize": { "type": "integer" },
+        "status": { "type": "string", "enum": ["Walking Vihar", "Chaturmas Stay", "Pravachan Halt", "Rest Stop"] },
+        "lastUpdateNote": { "type": "string", "maxLength": 400 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "title", "sect", "currentCity", "currentState", "nextDestination", "currentLat", "currentLng", "destLat", "destLng", "headingDeg", "viharPaceKmDay", "sanghaSize", "status", "lastUpdateNote", "visibility", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "Temple": {
+      "title": "Temple",
+      "description": "Jain Derasar, Tirth, or Temple listing with Google Maps coordinates, ratings summary, and community photo.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 140 },
+        "sect": { "type": "string", "enum": ["Shwetambar", "Digambar", "Sthanak", "All Jain"] },
+        "city": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 60 },
+        "address": { "type": "string", "maxLength": 240 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "placeId": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 600 },
+        "timings": { "type": "string", "maxLength": 120 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "avgRating": { "type": "number" },
+        "ratingCount": { "type": "integer" },
+        "verified": { "type": "boolean" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "sect", "city", "state", "address", "lat", "lng", "placeId", "description", "timings", "photoUrl", "avgRating", "ratingCount", "verified", "visibility", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "TempleRating": {
+      "title": "TempleRating",
+      "description": "User-generated star rating and review for a specific temple.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "templeId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "stars": { "type": "integer" },
+        "comment": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "templeId", "authorUid", "authorName", "stars", "comment", "createdAt"]
+    },
+    "TemplePhoto": {
+      "title": "TemplePhoto",
+      "description": "Community-uploaded temple photo reference.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "templeId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uploaderUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uploaderName": { "type": "string", "maxLength": 80 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "caption": { "type": "string", "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "templeId", "uploaderUid", "uploaderName", "imageUrl", "caption", "createdAt"]
+    },
+    "JainEvent": {
+      "title": "JainEvent",
+      "description": "State-wise Jain community events, Pravachans, Panch Kalyanak, and Yatras with real-time updates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "enum": ["Pravachan", "Panch Kalyanak", "Yatra", "Chaturmas", "Puja & Bhakti", "Seva"] },
+        "state": { "type": "string", "maxLength": 60 },
+        "city": { "type": "string", "maxLength": 80 },
+        "venue": { "type": "string", "maxLength": 160 },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "endDate": { "type": "string", "maxLength": 40 },
+        "organizer": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "rsvpCount": { "type": "integer" },
+        "isLiveNow": { "type": "boolean" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "state", "city", "venue", "startDate", "endDate", "organizer", "description", "rsvpCount", "isLiveNow", "visibility", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "FoodSpot": {
+      "title": "FoodSpot",
+      "description": "Pure vegetarian Jain restaurant, Bhojanalaya, or Sodh Ahar kitchen listing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 140 },
+        "kind": { "type": "string", "enum": ["Sodh Ahar Kitchen", "Jain Bhojanalaya", "Pure Veg Restaurant", "Tiffin Seva"] },
+        "state": { "type": "string", "maxLength": 60 },
+        "city": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 240 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "sodhAharCertified": { "type": "boolean" },
+        "noRootVeg": { "type": "boolean" },
+        "chauviharAvailable": { "type": "boolean" },
+        "timings": { "type": "string", "maxLength": 120 },
+        "priceRange": { "type": "string", "maxLength": 40 },
+        "contactPhone": { "type": "string", "maxLength": 30 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "avgRating": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "kind", "state", "city", "address", "lat", "lng", "sodhAharCertified", "noRootVeg", "chauviharAvailable", "timings", "priceRange", "contactPhone", "photoUrl", "avgRating", "visibility", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "Devotional": {
+      "title": "Devotional",
+      "description": "Daily Jain prayers, Sutras, Navkar Mantra, and Pachkhan schedules.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["Mantra", "Stavan", "Sutra", "Pachkhan", "Daily Vani"] },
+        "sutraText": { "type": "string", "maxLength": 1200 },
+        "transliteration": { "type": "string", "maxLength": 1200 },
+        "meaning": { "type": "string", "maxLength": 1200 },
+        "tithiNote": { "type": "string", "maxLength": 120 },
+        "choviharTime": { "type": "string", "maxLength": 60 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "sutraText", "transliteration", "meaning", "tithiNote", "choviharTime", "visibility", "createdByUid", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Community Sangha chat message across topic channels.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channel": { "type": "string", "enum": ["general", "vihar-alerts", "tirth-yatra", "sodh-ahar"] },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "text": { "type": "string", "maxLength": 600 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "channel", "authorUid", "authorName", "text", "visibility", "createdAt"]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "Verified trust, temple, or event donation transaction with gateway receipt.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "donorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "donorName": { "type": "string", "maxLength": 80 },
+        "targetType": { "type": "string", "enum": ["temple", "event", "trust"] },
+        "targetId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetName": { "type": "string", "maxLength": 160 },
+        "recipientOwnerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amountInr": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "Card", "NetBanking"] },
+        "paymentStatus": { "type": "string", "enum": ["paid"] },
+        "gatewayOrderId": { "type": "string", "maxLength": 120 },
+        "receiptCode": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "donorUid", "donorName", "targetType", "targetId", "targetName", "amountInr", "paymentMethod", "paymentStatus", "gatewayOrderId", "receiptCode", "createdAt"]
+    },
+    "SevaRecipient": {
+      "title": "SevaRecipient",
+      "description": "Registered Trust, Temple, or Event payout profile to accept donations directly from devotees.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "maxLength": 80 },
+        "entityType": { "type": "string", "enum": ["trust", "temple", "event"] },
+        "name": { "type": "string", "maxLength": 160 },
+        "state": { "type": "string", "maxLength": 60 },
+        "city": { "type": "string", "maxLength": 80 },
+        "upiId": { "type": "string", "maxLength": 120 },
+        "bankAccountHolder": { "type": "string", "maxLength": 120 },
+        "bankInfo": { "type": "string", "maxLength": 180 },
+        "reg80G": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 400 },
+        "totalReceivedInr": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "ownerName", "entityType", "name", "state", "city", "upiId", "bankAccountHolder", "bankInfo", "reg80G", "description", "totalReceivedInr", "visibility", "createdAt", "updatedAt"]
+    },
+    "LiveStream": {
+      "title": "LiveStream",
+      "description": "Community Go Live broadcast for temple rituals and events.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "enum": ["Temple Aarti", "Snatra Puja", "Guru Pravachan", "Community Event"] },
+        "templeOrVenue": { "type": "string", "maxLength": 140 },
+        "state": { "type": "string", "maxLength": 60 },
+        "hostUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostName": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["live", "ended"] },
+        "viewerCount": { "type": "integer" },
+        "thumbnailUrl": { "type": "string", "maxLength": 500 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "templeOrVenue", "state", "hostUid", "hostName", "status", "viewerCount", "thumbnailUrl", "visibility", "startedAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account and notification preferences."
+    },
+    "/gurus/{guruId}": {
+      "schema": { "$ref": "#/entities/GuruVihar" },
+      "description": "Live Guru Vihar positions, destinations, and route notes."
+    },
+    "/temples/{templeId}": {
+      "schema": { "$ref": "#/entities/Temple" },
+      "description": "Community-enriched Jain temple directory with map coordinates."
+    },
+    "/temples/{templeId}/ratings/{ratingId}": {
+      "schema": { "$ref": "#/entities/TempleRating" },
+      "description": "User-submitted ratings and reviews for a temple."
+    },
+    "/temples/{templeId}/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/TemplePhoto" },
+      "description": "User-uploaded photos for a temple."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/JainEvent" },
+      "description": "State-wise Jain community events with real-time updates."
+    },
+    "/foodSpots/{spotId}": {
+      "schema": { "$ref": "#/entities/FoodSpot" },
+      "description": "Pure veg Jain restaurants and community-submitted Sodh Ahar kitchens."
+    },
+    "/devotionals/{devotionalId}": {
+      "schema": { "$ref": "#/entities/Devotional" },
+      "description": "Daily devotionals, Sutras, and Chovihar timings."
+    },
+    "/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Community Sangha chat messages."
+    },
+    "/donations/{donationId}": {
+      "schema": { "$ref": "#/entities/Donation" },
+      "description": "Verified trust, temple, and event donation receipts."
+    },
+    "/sevaRecipients/{recipientId}": {
+      "schema": { "$ref": "#/entities/SevaRecipient" },
+      "description": "Registered Trust, Temple, and Event payout receiving profiles."
+    },
+    "/liveStreams/{streamId}": {
+      "schema": { "$ref": "#/entities/LiveStream" },
+      "description": "Live broadcasts of temple rituals and community events."
+    }
+  }
+}

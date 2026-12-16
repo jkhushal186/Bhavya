@@ -1,0 +1,45 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #FDFCF7;
+    color: #1C1917;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle Makrana White Marble Surface & Gold Veining */
+.marble-canvas {
+  background-color: #FDFCF7;
+  background-image:
+    radial-gradient(at 14% 18%, rgba(254, 240, 138, 0.28) 0px, transparent 48%),
+    radial-gradient(at 86% 10%, rgba(254, 249, 195, 0.45) 0px, transparent 52%),
+    radial-gradient(at 72% 78%, rgba(253, 224, 71, 0.14) 0px, transparent 50%),
+    linear-gradient(125deg, rgba(255, 255, 255, 0.92) 0%, rgba(253, 252, 247, 0.96) 45%, rgba(254, 249, 225, 0.55) 100%);
+}
+
+.marble-card {
+  background-color: #FFFFFF;
+  background-image: linear-gradient(135deg, #FFFFFF 0%, #FFFDF5 65%, #FEFCE8 100%);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
