@@ -167,26 +167,26 @@ const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage 
       </div>
 
       <div className="grid grid-cols-2 gap-2 rounded-2xl bg-white/70 p-1.5 sm:max-w-md">
-        <button type="button" onClick={() => setActiveTradition('digambar')} className={\`rounded-xl px-3 py-3 text-sm font-bold \${activeTradition === 'digambar' ? 'bg-stone-900 text-amber-100' : 'text-stone-600'}\`}>दिगम्बर</button>
-        <button type="button" onClick={() => setActiveTradition('shwetambar')} className={\`rounded-xl px-3 py-3 text-sm font-bold \${activeTradition === 'shwetambar' ? 'bg-stone-900 text-amber-100' : 'text-stone-600'}\`}>श्वेताम्बर</button>
+        <button type="button" onClick={() => setActiveTradition('digambar')} className={`rounded-xl px-3 py-3 text-sm font-bold ${activeTradition === 'digambar' ? 'bg-stone-900 text-amber-100' : 'text-stone-600'}`}>दिगम्बर</button>
+        <button type="button" onClick={() => setActiveTradition('shwetambar')} className={`rounded-xl px-3 py-3 text-sm font-bold ${activeTradition === 'shwetambar' ? 'bg-stone-900 text-amber-100' : 'text-stone-600'}`}>श्वेताम्बर</button>
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {BHAKTI_CATEGORIES.map((item) => <button key={item.id} type="button" onClick={() => setCategory(item.id)} className={\`rounded-full border px-3 py-2 text-xs font-semibold \${category === item.id ? 'border-amber-700 bg-amber-700 text-white' : 'border-amber-200 bg-white text-stone-700'}\`}>{isHi ? item.hi : item.en}</button>)}
+        {BHAKTI_CATEGORIES.map((item) => <button key={item.id} type="button" onClick={() => setCategory(item.id)} className={`rounded-full border px-3 py-2 text-xs font-semibold ${category === item.id ? 'border-amber-700 bg-amber-700 text-white' : 'border-amber-200 bg-white text-stone-700'}`}>{isHi ? item.hi : item.en}</button>)}
       </div>
 
       <div className="rounded-2xl border border-amber-200 bg-white/85 p-4">
         <h4 className="font-display text-lg font-semibold text-stone-900">{isHi ? 'तीर्थंकर चुनें' : 'Choose a Tirthankar'}</h4>
         <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-          <button type="button" onClick={() => setTirthankar('all')} className={\`rounded-lg border p-2 text-xs \${tirthankar === 'all' ? 'border-amber-600 bg-amber-50 font-bold' : 'border-amber-100'}\`}>{isHi ? 'सभी' : 'All'}</button>
-          {TIRTHANKARS.map((name, i) => <button key={name} type="button" onClick={() => setTirthankar(name)} className={\`rounded-lg border p-2 text-xs \${tirthankar === name ? 'border-amber-600 bg-amber-50 font-bold' : 'border-amber-100'}\`}>{i + 1}. {name}</button>)}
+          <button type="button" onClick={() => setTirthankar('all')} className={`rounded-lg border p-2 text-xs ${tirthankar === 'all' ? 'border-amber-600 bg-amber-50 font-bold' : 'border-amber-100'}`}>{isHi ? 'सभी' : 'All'}</button>
+          {TIRTHANKARS.map((name, i) => <button key={name} type="button" onClick={() => setTirthankar(name)} className={`rounded-lg border p-2 text-xs ${tirthankar === name ? 'border-amber-600 bg-amber-50 font-bold' : 'border-amber-100'}`}>{i + 1}. {name}</button>)}
         </div>
       </div>
 
       <div className="rounded-2xl border border-amber-200 bg-white p-4">
         <h4 className="font-display text-lg font-semibold text-stone-900">{isHi ? 'सत्यापित रिकॉर्डिंग' : 'Verified recordings'}</h4>
         {visibleTracks.length === 0 ? <p className="mt-3 rounded-xl bg-amber-50 p-4 text-sm text-stone-600">{isHi ? 'इस चयन के लिए सत्यापित ऑडियो अभी उपलब्ध नहीं है।' : 'No verified audio-and-lyrics pair is available for this selection yet.'}</p> : visibleTracks.map((item) => (
-          <button key={item.id} type="button" onClick={() => { setTrack(item); setPlaying(false); setCurrentTime(0); }} className={\`mt-3 flex w-full items-center justify-between rounded-xl border p-3 text-left \${track.id === item.id ? 'border-amber-500 bg-amber-50' : 'border-amber-100'}\`}>
+          <button key={item.id} type="button" onClick={() => { setTrack(item); setPlaying(false); setCurrentTime(0); }} className={`mt-3 flex w-full items-center justify-between rounded-xl border p-3 text-left ${track.id === item.id ? 'border-amber-500 bg-amber-50' : 'border-amber-100'}`}>
             <span><strong className="block text-sm text-stone-900">{item.title}</strong><span className="text-xs text-stone-500">{item.subtitle}</span></span>
             <span className="text-xs font-bold text-amber-800">{track.id === item.id && playing ? '♫' : '▶'}</span>
           </button>
