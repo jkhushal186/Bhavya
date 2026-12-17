@@ -30,8 +30,35 @@ const TIRTHANKARS = [
   'सुपार्श्वनाथ', 'चंद्रप्रभ', 'पुष्पदंत', 'शीतलनाथ', 'श्रेयांसनाथ', 'वासुपूज्य',
   'विमलनाथ', 'अनंतनाथ', 'धर्मनाथ', 'शांतिनाथ', 'कुंथुनाथ', 'अरनाथ',
   'मल्लिनाथ', 'मुनिसुव्रतनाथ', 'नमिनाथ', 'नेमिनाथ', 'पार्श्वनाथ', 'महावीर स्वामी'
+
 ];
 
+const TIRTHANKAR_DETAILS = [
+  { name: 'आदिनाथ', en: 'Rishabhdev / Adinath', symbol: 'वृषभ (बैल)', emoji: '🐂' },
+  { name: 'अजितनाथ', en: 'Ajitnath', symbol: 'हाथी', emoji: '🐘' },
+  { name: 'संभवनाथ', en: 'Sambhavnath', symbol: 'घोड़ा', emoji: '🐎' },
+  { name: 'अभिनंदननाथ', en: 'Abhinandan', symbol: 'बन्दर', emoji: '🐒' },
+  { name: 'सुमतिनाथ', en: 'Sumatinath', symbol: 'चकवा', emoji: '🦆' },
+  { name: 'पद्मप्रभ', en: 'Padmaprabhu', symbol: 'कमल', emoji: '🪷' },
+  { name: 'सुपार्श्वनाथ', en: 'Suparshvanath', symbol: 'स्वस्तिक', emoji: '卐' },
+  { name: 'चंद्रप्रभ', en: 'Chandraprabhu', symbol: 'चन्द्रमा', emoji: '🌙' },
+  { name: 'पुष्पदंत', en: 'Pushpadanta / Suvidhinath', symbol: 'मगर', emoji: '🐊' },
+  { name: 'शीतलनाथ', en: 'Shitalnath', symbol: 'कल्पवृक्ष', emoji: '🌳' },
+  { name: 'श्रेयांसनाथ', en: 'Shreyansnath', symbol: 'गैंडा', emoji: '🦏' },
+  { name: 'वासुपूज्य', en: 'Vasupujya', symbol: 'भैंसा', emoji: '🐃' },
+  { name: 'विमलनाथ', en: 'Vimalnath', symbol: 'सूअर', emoji: '🐗' },
+  { name: 'अनंतनाथ', en: 'Anantnath', symbol: 'सेही', emoji: '🦔' },
+  { name: 'धर्मनाथ', en: 'Dharmnath', symbol: 'वज्रदण्ड', emoji: '🔱' },
+  { name: 'शांतिनाथ', en: 'Shantinath', symbol: 'हिरण', emoji: '🦌' },
+  { name: 'कुंथुनाथ', en: 'Kunthunath', symbol: 'छाग', emoji: '🐐' },
+  { name: 'अरनाथ', en: 'Arahnath', symbol: 'मत्स्य', emoji: '🐟' },
+  { name: 'मल्लिनाथ', en: 'Mallinath', symbol: 'कलश', emoji: '🏺' },
+  { name: 'मुनिसुव्रतनाथ', en: 'Munisuvrat', symbol: 'कछुआ', emoji: '🐢' },
+  { name: 'नमिनाथ', en: 'Naminath', symbol: 'नीलकमल', emoji: '🪷' },
+  { name: 'नेमिनाथ', en: 'Neminath', symbol: 'शंख', emoji: '🐚' },
+  { name: 'पार्श्वनाथ', en: 'Parshvanath', symbol: 'सर्प', emoji: '🐍' },
+  { name: 'महावीर स्वामी', en: 'Vardhaman Mahavira', symbol: 'सिंह', emoji: '🦁' },
+];
 
 const COMMON_TIRTHANKAR_RITUALS = [
   { id: 'abhishek', title: 'Abhishek / Prakshal', hi: 'अभिषेक / प्रक्षाल', category: 'Puja', description: 'Jinendra pratima ka pavitra jal se abhishek; iske saath Jinendra ke gunon ka smaran aur shuddhi-bhav rakha jata hai.', en: 'Ritual bathing of the Jina image with pure water, accompanied by remembrance of the Jina’s virtues and inner purification.', source: 'Compendium of Jainism, Rituals – Going to the Temple; Digambar Jain Pooja English, Jal Abhishek Path & Shanti Dhara.' },
@@ -187,6 +214,22 @@ const BhaktiLibrary: React.FC<{ tradition: JainTradition; language: AppLanguage 
         </div>
       </div>
 
+
+      {tirthankar !== 'all' && (() => {
+        const detail = TIRTHANKAR_DETAILS.find((item) => item.name === tirthankar);
+        return detail ? (
+          <div className="rounded-2xl border border-amber-200 bg-white p-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-3xl" aria-hidden="true">{detail.emoji}</span>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">{isHi ? 'चयनित तीर्थंकर' : 'Selected Tirthankara'} · {TIRTHANKARS.indexOf(tirthankar) + 1}/24</p>
+                <h4 className="font-display text-xl font-semibold text-stone-900">{detail.name}</h4>
+                <p className="text-sm text-stone-600">{detail.en} · {isHi ? 'लांछन' : 'Emblem'}: {detail.symbol}</p>
+              </div>
+            </div>
+          </div>
+        ) : null;
+      })()}
 
       <div className="rounded-2xl border border-amber-200 bg-white p-4">
         <h4 className="font-display text-lg font-semibold text-stone-900">{isHi ? 'चयनित तीर्थंकर की पूजा एवं पाठ' : 'Puja & Paath for the selected Tirthankar'}</h4>
